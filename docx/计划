@@ -1,0 +1,529 @@
+# 家宴 Family Menu — 后端基础架构开发任务书
+
+## 一、项目背景
+
+项目名称：家宴 Family Menu
+
+这是一个面向家庭日常生活的小程序及 Web 平台，主要解决以下问题：
+
+1. 家庭成员每天选择想吃的菜。
+2. 根据菜单生成食材采购清单。
+3. 家庭成员分配采购、做饭等任务。
+4. 提供菜谱和烹饪教程。
+
+当前阶段先完成后端基础架构，不急于开发完整业务功能。
+
+## 二、技术栈
+
+请严格使用以下技术版本和框架：
+
+| 技术 | 版本或要求 |
+|---|---|
+| Java | JDK 21 |
+| Spring Boot | 3.5.8 |
+| Maven | 3.9.x |
+| MyBatis-Plus | 3.5.15 |
+| MySQL | 8.4 |
+| Redis | 7.4 |
+| Flyway | 数据库版本管理 |
+| SpringDoc | OpenAPI 接口文档 |
+| JWT | 后续用于用户认证 |
+| Lombok | 简化 Java 代码 |
+
+项目采用前后端分离架构。
+
+后端提供 REST API，统一接口前缀为 `/api/v1`。
+
+采用模块化单体架构，不使用微服务。
+
+## 三、现有 Maven 多模块结构
+
+父工程：
+
+- groupId：`com.familymenu`
+- artifactId：`family-menu-server`
+- version：`1.0.0-SNAPSHOT`
+- packaging：`pom`
+
+当前已有六个模块：
+
+```text
+family-menu-server
+├── pom.xml
+├── family-menu-common
+├── family-menu-infrastructure
+├── family-menu-system
+├── family-menu-business
+├── family-menu-web
+└── family-menu-app
+```
+
+请保留现有模块名称、Maven 坐标和父子关系，不要擅自修改 GroupId。
+
+## 四、各模块职责及包结构
+
+所有模块统一使用根包名：
+
+`com.familymenu`
+
+### 1. family-menu-common
+
+职责：公共基础组件，不依赖其他业务模块。
+
+建议目录：
+
+```text
+com.familymenu.common
+├── api
+│   ├── Result.java
+│   └── PageResult.java
+├── constant
+├── enums
+├── exception
+│   ├── BusinessException.java
+│   └── ErrorCode.java
+├── model
+└── util
+```
+
+需要实现：
+
+- 统一 API 响应对象 Result<T>
+- 统一分页响应 PageResult<T>
+- 统一错误码 ErrorCode
+- 业务异常 BusinessException
+- 常用公共常量
+- 必要的公共工具类
+
+统一响应格式建议：
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {},
+  "timestamp": 0
+}
+```
+
+要求：
+
+- 支持泛型。
+- 成功响应和失败响应有统一构造方法。
+- 不要在公共响应对象中加入具体业务字段。
+- 错误码应统一管理，避免在代码中到处写魔法数字。
+
+### 2. family-menu-infrastructure
+
+职责：技术基础设施，负责数据库、MyBatis-Plus、Redis 等。
+
+建议目录：
+
+```text
+com.familymenu.infrastructure
+├── config
+│   ├── MybatisPlusConfig.java
+│   └── RedisConfig.java
+├── persistence
+│   ├── handler
+│   └── interceptor
+└── redis
+```
+
+需要实现：
+
+**MyBatis-Plus 配置**
+
+- 配置 MyBatis-Plus 分页插件。
+- 使用 MySQL 数据库方言。
+- 配置实体 ID 生成策略，使用雪花算法 `ASSIGN_ID`。
+- 配置必要的数据库字段映射。
+- 支持下划线转驼峰。
+- Mapper XML 路径为 `classpath*:/mapper/**/*.xml`。
+
+**Redis 配置**
+
+- 配置 RedisTemplate。
+- Key 使用 String 序列化。
+- Value 使用 JSON 序列化。
+- 避免使用不安全的默认 Java 原生序列化方式。
+- 保留 Spring Boot 自动配置能力，不要重复创建冲突的连接工厂。
+
+**其他要求**
+
+- 不要把业务 Service 放在 infrastructure。
+- 不要在这里编写用户、家庭、菜单等业务代码。
+
+### 3. family-menu-system
+
+职责：系统级功能。
+
+建议目录：
+
+```text
+com.familymenu.system
+├── entity
+├── mapper
+├── service
+│   └── impl
+└── ...
+```
+
+当前只建立必要结构，不开发复杂后台管理功能。
+
+注意：
+
+家庭、家庭成员、家庭角色属于业务领域，应放在 `family-menu-business`，不能放到 system。
+
+### 4. family-menu-business
+
+职责：核心业务领域。
+
+建议目录：
+
+```text
+com.familymenu.business
+├── user
+│   ├── entity
+│   ├── mapper
+│   ├── service
+│   └── service.impl
+├── family
+│   ├── entity
+│   ├── mapper
+│   ├── service
+│   └── service.impl
+├── dish
+│   ├── entity
+│   ├── mapper
+│   ├── service
+│   └── service.impl
+├── recipe
+│   ├── entity
+│   ├── mapper
+│   ├── service
+│   └── service.impl
+├── menu
+│   ├── entity
+│   ├── mapper
+│   ├── service
+│   └── service.impl
+├── shopping
+│   ├── entity
+│   ├── mapper
+│   ├── service
+│   └── service.impl
+└── task
+    ├── entity
+    ├── mapper
+    ├── service
+    └── service.impl
+```
+
+当前阶段：
+
+- 建立业务包结构。
+- 不要提前编写尚未确定的业务功能。
+- 不要为了目录完整而创建大量空类。
+- 后续业务代码必须遵循模块职责。
+
+### 5. family-menu-web
+
+职责：HTTP 接口层。
+
+建议目录：
+
+```text
+com.familymenu.web
+├── controller
+├── dto
+├── vo
+├── config
+└── advice
+```
+
+需要实现：
+
+- 统一 API 响应处理。
+- 全局异常处理。
+- 参数校验异常处理。
+- Spring MVC 基础配置。
+- SpringDoc / OpenAPI 接口文档配置。
+- 统一接口前缀 `/api/v1`。
+
+全局异常处理至少覆盖：
+
+- BusinessException
+- 参数校验异常
+- 请求参数类型转换异常
+- 未知系统异常
+
+注意：
+
+Controller 只负责接收请求、参数校验和调用 Service，不要在 Controller 中编写复杂业务逻辑。
+
+当前暂不实现完整的 Spring Security 和 JWT 登录认证，后续单独开发。
+
+### 6. family-menu-app
+
+职责：唯一 Spring Boot 启动模块。
+
+启动类：
+
+`com.familymenu.FamilyMenuApplication`
+
+参考：
+
+```java
+package com.familymenu;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication(scanBasePackages = "com.familymenu")
+public class FamilyMenuApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(FamilyMenuApplication.class, args);
+    }
+}
+```
+
+要求：
+
+- 所有模块统一由该启动类启动。
+- 正确扫描其他模块中的 Spring Bean。
+- 如需 Mapper 扫描，请在确认 Mapper 包结构后配置准确的扫描路径。
+- 不要创建多个 Spring Boot 启动入口。
+
+## 五、模块依赖关系
+
+请检查并保证模块依赖符合以下关系：
+
+```text
+family-menu-app
+    └── family-menu-web
+            ├── family-menu-business
+            └── family-menu-system
+
+family-menu-business
+    ├── family-menu-infrastructure
+    └── family-menu-common
+
+family-menu-system
+    ├── family-menu-infrastructure
+    └── family-menu-common
+
+family-menu-infrastructure
+    └── family-menu-common
+
+family-menu-common
+    └── 无内部模块依赖
+```
+
+要求：
+
+- 不允许循环依赖。
+- 不允许 business 依赖 web。
+- 不允许 infrastructure 依赖 business。
+- 内部模块依赖需要显式声明 `${project.version}`。
+- 尽量使用父 POM 的 dependencyManagement 管理第三方依赖版本。
+
+## 六、数据库和 Redis 配置
+
+当前 Docker 环境已经运行，不需要重新部署。
+
+Docker MySQL：
+
+- 容器名：family-menu-mysql
+- MySQL 版本：8.4
+- 宿主机端口：3307
+- 容器端口：3306
+- 数据库：family_menu
+- 用户名：root
+- 本地开发密码：通过环境变量配置
+
+Docker Redis：
+
+- 容器名：family-menu-redis
+- Redis 版本：7.4
+- 端口：6379
+- 密码：通过环境变量配置
+
+注意：Mac 本机原有 MySQL 使用 3306，不要修改或停止它。
+
+### application.yml
+
+```yaml
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: family-menu
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+logging:
+  level:
+    com.familymenu: info
+    org.springframework: info
+```
+
+### application-dev.yml
+
+保留本地开发环境配置：
+
+- MySQL：`localhost:3307`
+- 数据库：`family_menu`
+- Redis：`localhost:6379`
+- Flyway 自动迁移开启。
+
+密码通过环境变量或本地开发默认值配置，不要将生产密码硬编码进代码。
+
+### application-test.yml 和 application-prod.yml
+
+保留已有的多环境配置。
+
+测试和生产环境必须通过环境变量提供数据库地址、用户名、密码和 Redis 配置。
+
+不要将生产环境密码提交到 Git。
+
+## 七、Flyway 数据库迁移
+
+数据库已经完成初步设计，包含 14 张业务表。
+
+SQL 文件位置：
+
+```text
+family-menu-app/src/main/resources/db/migration/
+└── V1__init_schema.sql
+```
+
+要求：
+
+1. 保留现有 SQL 文件。
+2. 不要随意修改已经执行成功的 V1。
+3. 不要删除已有数据库表。
+4. 不要删除 Docker 数据卷。
+5. 不要重复执行数据库初始化。
+6. 不要在代码开发过程中擅自重建数据库。
+
+后续数据库变更使用新的 Flyway 迁移文件，例如：
+
+`V2__add_xxx.sql`
+
+特别注意：菜单明细必须允许选择没有关联菜谱的菜品，`recipe_id`、`recipe_name_snapshot` 和 `recipe_base_servings_snapshot` 应允许 NULL。
+
+## 八、本阶段具体开发任务
+
+请按照下面顺序实施：
+
+### 第一阶段：检查工程
+
+- 检查父 POM 和六个子模块 POM。
+- 检查模块依赖关系。
+- 检查 Java 21 配置。
+- 检查 Spring Boot 3.5.8 配置。
+- 检查 MyBatis-Plus 3.5.15 配置。
+- 检查 MySQL、Redis、Flyway 依赖。
+- 检查现有配置文件。
+- 检查启动类和 SQL 文件位置。
+
+先列出发现的问题，再实施修改。
+
+### 第二阶段：公共组件
+
+实现：
+
+- Result<T>
+- PageResult<T>
+- ErrorCode
+- BusinessException
+- 必要的公共常量和工具类
+
+### 第三阶段：基础设施
+
+实现：
+
+- MyBatis-Plus 分页插件。
+- 雪花算法 ID 配置。
+- RedisTemplate 配置。
+- 必要的持久层基础配置。
+
+### 第四阶段：Web 基础设施
+
+实现：
+
+- 全局异常处理。
+- 参数校验处理。
+- 统一响应格式。
+- SpringDoc 配置。
+- 基础测试接口。
+
+可以增加一个简单的健康检查接口，用于验证应用运行状态。
+
+### 第五阶段：启动和测试
+
+- 确认 Spring Boot 能正常启动。
+- 确认 MySQL 连接正常。
+- 确认 Redis 连接正常。
+- 确认 Flyway 迁移状态正常。
+- 确认 OpenAPI 文档能够访问。
+- 执行 Maven 全量编译和测试。
+
+## 九、代码质量要求
+
+1. 使用 Java 21 语法。
+2. 使用构造器注入，避免随意使用字段注入。
+3. 类名、方法名、变量名符合 Java 命名规范。
+4. 关键业务逻辑和配置添加必要注释。
+5. 不要为了追求代码数量创建无用类。
+6. 不要在代码中硬编码数据库密码。
+7. 不要重复配置 Spring Boot 已经自动配置的组件。
+8. 不要擅自升级现有依赖版本。
+9. 不要引入不必要的第三方依赖。
+10. 不要破坏已有的 Maven 多模块结构。
+11. 不要在本阶段提前实现完整用户认证和业务功能。
+12. 优先保证代码能够编译、启动和运行。
+
+## 十、最终验收标准
+
+完成后必须满足：
+
+- [ ] Maven 多模块结构完整。
+- [ ] 六个模块依赖正确。
+- [ ] JDK 21 编译通过。
+- [ ] `mvn clean package` 成功。
+- [ ] Spring Boot 正常启动。
+- [ ] MySQL 连接正常。
+- [ ] Redis 连接正常。
+- [ ] Flyway 迁移状态正常。
+- [ ] 统一响应对象可用。
+- [ ] 全局异常处理可用。
+- [ ] MyBatis-Plus 分页插件可用。
+- [ ] 雪花算法 ID 生成可用。
+- [ ] RedisTemplate 基础读写测试通过。
+- [ ] OpenAPI 文档能够正常访问。
+
+## 十一、Qoder 执行规则
+
+请遵循以下工作方式：
+
+1. 先读取并分析整个项目，不要直接重建项目。
+2. 先输出工程检查报告和计划。
+3. 经检查后直接修改需要调整的文件。
+4. 每完成一个阶段，说明修改了哪些文件、为什么修改。
+5. 如果发现现有配置和本任务书冲突，先指出冲突及影响，不要静默覆盖。
+6. 如果需要修改数据库结构，必须先说明原因并征得确认。
+7. 不要删除任何已有数据或数据库卷。
+8. 不要擅自修改用户已有的 SQL 迁移文件。
+9. 完成后执行 Maven 编译和测试，并汇报真实结果。
+10. 对尚未完成或无法验证的功能明确标记，不要声称已经通过测试。
+
+**最终目标：建立一个结构清晰、依赖合理、能够正常启动和运行的家宴后端基础工程，为后续用户认证、家庭管理、菜品、菜谱、每日菜单、采购清单和家庭任务开发做好准备。**

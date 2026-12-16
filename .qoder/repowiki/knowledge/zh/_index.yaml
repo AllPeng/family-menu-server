@@ -1,0 +1,28 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+branch: main
+nodes_managed: true
+exported_at: "2026-12-16T08:00:41Z"
+modules:
+    "":
+        dir_name: family-menu-server 多模块聚合工程
+        title: family-menu-server 多模块聚合工程
+        scope:
+            - pom.xml
+            - .gitignore
+            - docker-compose.yml
+        source_files: []
+        children:
+            - family_menu_app
+        depends_on: []
+        related_to: []
+    family_menu_app:
+        dir_name: 家庭菜单应用启动与部署模块
+        title: 家庭菜单应用启动与部署模块
+        scope:
+            - family-menu-app/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

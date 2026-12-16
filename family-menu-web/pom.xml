@@ -1,20 +1,71 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
     <modelVersion>4.0.0</modelVersion>
+
     <parent>
         <groupId>com.familymenu</groupId>
         <artifactId>family-menu-server</artifactId>
         <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
     </parent>
 
     <artifactId>family-menu-web</artifactId>
 
-    <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
+    <name>family-menu-web</name>
+    <description>Family Menu Web API Module</description>
+
+    <dependencies>
+
+        <!-- 公共模块 -->
+        <dependency>
+            <groupId>com.familymenu</groupId>
+            <artifactId>family-menu-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- 核心业务模块 -->
+        <dependency>
+            <groupId>com.familymenu</groupId>
+            <artifactId>family-menu-business</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- 系统管理模块 -->
+        <dependency>
+            <groupId>com.familymenu</groupId>
+            <artifactId>family-menu-system</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- Spring MVC / REST API -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- 参数校验 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- OpenAPI / Swagger UI -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+    </dependencies>
 
 </project>
