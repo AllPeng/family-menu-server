@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 管理员新增用户请求。
+ * 管理员新增后台管理员账号请求（普通用户由微信小程序登录自动创建）。
  */
 @Getter
 @Setter

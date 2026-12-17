@@ -10,6 +10,7 @@ import com.familymenu.business.user.service.UserService;
 import com.familymenu.common.exception.BusinessException;
 import com.familymenu.common.exception.ErrorCode;
 import com.familymenu.web.security.JwtTokenProvider;
+import com.familymenu.web.vo.UserVo;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -92,6 +93,33 @@ class AuthFlowTest {
         User admin = userService.loginAdmin(username, "secret123");
         assertThat(admin.getRole()).isEqualTo(User.ROLE_ADMIN);
         assertThat(admin.getLastLoginAt()).isNotNull();
+    }
+
+    @Test
+    void createAdminShouldCreateAdminRoleAndLogin() {
+        String username = "smoke_newadmin_" + System.nanoTime();
+
+        User created = userService.createAdmin(username, "secret123", "新管理员", null);
+        assertThat(created.getId()).isNotNull();
+        assertThat(created.getRole()).isEqualTo(User.ROLE_ADMIN);
+        assertThat(created.getOpenid()).isNull();
+
+        User admin = userService.loginAdmin(username, "secret123");
+        assertThat(admin.getId()).isEqualTo(created.getId());
+        assertThat(admin.getRole()).isEqualTo(User.ROLE_ADMIN);
+    }
+
+    @Test
+    void userVoShouldExposeLoginType() {
+        String openid = "wx_login_type_" + System.nanoTime();
+        User wechatUser = userService.loginByWechat(openid, null, null, null);
+        UserVo wechatVo = UserVo.from(wechatUser);
+        assertThat(wechatVo.getLoginType()).isEqualTo("WECHAT");
+        assertThat(wechatVo.getUsername()).isNull();
+        assertThat(wechatVo.getPhone()).isNull();
+
+        User accountUser = userService.createUser("smoke_type_" + System.nanoTime(), "secret123", "账号用户", null);
+        assertThat(UserVo.from(accountUser).getLoginType()).isEqualTo("ACCOUNT");
     }
 
     @Test

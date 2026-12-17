@@ -27,10 +27,15 @@ public class AppFamilyVo {
      */
     private final String myRole;
 
+    /**
+     * 是否为当前用户的小程序当前家庭
+     */
+    private final boolean current;
+
     private final LocalDateTime createdAt;
 
     private AppFamilyVo(Long id, String familyName, Long ownerId, String ownerNickname, String inviteCode,
-                        long memberCount, String myRole, LocalDateTime createdAt) {
+                        long memberCount, String myRole, boolean current, LocalDateTime createdAt) {
         this.id = id;
         this.familyName = familyName;
         this.ownerId = ownerId;
@@ -38,10 +43,12 @@ public class AppFamilyVo {
         this.inviteCode = inviteCode;
         this.memberCount = memberCount;
         this.myRole = myRole;
+        this.current = current;
         this.createdAt = createdAt;
     }
 
-    public static AppFamilyVo from(Family family, String ownerNickname, long memberCount, String myRole) {
+    public static AppFamilyVo from(Family family, String ownerNickname, long memberCount, String myRole,
+                                   boolean current) {
         return new AppFamilyVo(
                 family.getId(),
                 family.getFamilyName(),
@@ -50,6 +57,7 @@ public class AppFamilyVo {
                 family.getInviteCode(),
                 memberCount,
                 myRole,
+                current,
                 family.getCreatedAt());
     }
 }

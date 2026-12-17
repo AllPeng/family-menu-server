@@ -12,6 +12,11 @@ public class UserVo {
 
     private final Long id;
 
+    /**
+     * 登录方式：WECHAT 微信小程序登录，ACCOUNT 后台账号密码登录
+     */
+    private final String loginType;
+
     private final String username;
 
     private final String nickname;
@@ -34,9 +39,10 @@ public class UserVo {
 
     private final LocalDateTime createdAt;
 
-    private UserVo(Long id, String username, String nickname, String avatar, String phone,
+    private UserVo(Long id, String loginType, String username, String nickname, String avatar, String phone,
                    String role, Integer status, LocalDateTime lastLoginAt, LocalDateTime createdAt) {
         this.id = id;
+        this.loginType = loginType;
         this.username = username;
         this.nickname = nickname;
         this.avatar = avatar;
@@ -50,6 +56,7 @@ public class UserVo {
     public static UserVo from(User user) {
         return new UserVo(
                 user.getId(),
+                resolveLoginType(user),
                 user.getUsername(),
                 user.getNickname(),
                 user.getAvatar(),
@@ -58,5 +65,12 @@ public class UserVo {
                 user.getStatus(),
                 user.getLastLoginAt(),
                 user.getCreatedAt());
+    }
+
+    /**
+     * 根据用户是否绑定微信 openid 判断登录方式，微信用户没有登录账号与密码。
+     */
+    private static String resolveLoginType(User user) {
+        return user.getOpenid() != null && !user.getOpenid().isBlank() ? "WECHAT" : "ACCOUNT";
     }
 }

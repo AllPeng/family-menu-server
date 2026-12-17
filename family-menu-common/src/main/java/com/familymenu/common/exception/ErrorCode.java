@@ -96,6 +96,11 @@ public enum ErrorCode {
     WECHAT_NOT_CONFIGURED(1008, "微信小程序登录未配置"),
 
     /**
+     * 不能删除当前登录账号
+     */
+    CANNOT_DELETE_SELF(1009, "不能删除当前登录账号"),
+
+    /**
      * 家庭不存在
      */
     FAMILY_NOT_FOUND(2001, "家庭不存在"),
@@ -111,6 +116,16 @@ public enum ErrorCode {
     FAMILY_INVITE_CODE_INVALID(2003, "邀请码无效"),
 
     /**
+     * 同一用户已存在同名家庭
+     */
+    FAMILY_NAME_DUPLICATE(2004, "家庭名称重复"),
+
+    /**
+     * 每个用户只能创建一个家庭
+     */
+    FAMILY_CREATE_LIMIT(2005, "每个用户只能创建一个家庭，你可以加入家人的家庭"),
+
+    /**
      * 菜品名称已存在
      */
     DISH_ALREADY_EXISTS(2101, "菜品名称已存在"),
@@ -123,7 +138,92 @@ public enum ErrorCode {
     /**
      * 菜谱不存在
      */
-    RECIPE_NOT_FOUND(2201, "菜谱不存在");
+    RECIPE_NOT_FOUND(2201, "菜谱不存在"),
+
+    /**
+     * 菜谱未发布
+     */
+    RECIPE_NOT_PUBLISHED(2202, "菜谱未发布"),
+
+    /**
+     * 用餐时段无效
+     */
+    MENU_MEAL_TYPE_INVALID(2301, "用餐时段无效"),
+
+    /**
+     * 菜单菜品不存在
+     */
+    MENU_ITEM_NOT_FOUND(2302, "菜单菜品不存在"),
+
+    /**
+     * 该菜谱已在本餐菜单中
+     */
+    MENU_ITEM_ALREADY_EXISTS(2303, "该菜谱已在本餐菜单中"),
+
+    /**
+     * 家庭任务不存在
+     */
+    TASK_NOT_FOUND(2401, "任务不存在"),
+
+    /**
+     * 家庭任务类型无效
+     */
+    TASK_TYPE_INVALID(2402, "任务类型无效"),
+
+    /**
+     * 不能领取自己发布的任务
+     */
+    TASK_CANNOT_CLAIM_SELF(2403, "不能领取自己发布的任务"),
+
+    /**
+     * 家庭任务已被领取
+     */
+    TASK_ALREADY_CLAIMED(2404, "任务已被领取"),
+
+    /**
+     * 当前家庭任务状态不支持该操作
+     */
+    TASK_STATUS_NOT_ALLOWED(2405, "当前任务状态不支持该操作"),
+
+    /**
+     * 采购清单不存在
+     */
+    SHOPPING_LIST_NOT_FOUND(2501, "采购清单不存在"),
+
+    /**
+     * 当天还没有菜单
+     */
+    SHOPPING_MENU_EMPTY(2502, "当天还没有菜单"),
+
+    /**
+     * 当天菜单暂无可采购的食材
+     */
+    SHOPPING_INGREDIENT_EMPTY(2503, "当天菜单暂无可采购的食材"),
+
+    /**
+     * 采购明细不存在
+     */
+    SHOPPING_ITEM_NOT_FOUND(2504, "采购明细不存在"),
+
+    /**
+     * 上传文件为空
+     */
+    FILE_EMPTY(2601, "上传文件不能为空"),
+
+    /**
+     * 上传文件类型不支持
+     */
+    FILE_TYPE_NOT_ALLOWED(2602, "仅支持 jpg/png/webp/gif 图片"),
+
+    /**
+     * 上传文件过大
+     */
+    FILE_TOO_LARGE(2603, "图片大小不能超过 2MB"),
+
+    /**
+     * 上传文件保存失败
+     */
+    FILE_UPLOAD_FAILED(2604, "文件保存失败，请稍后重试");
 
     private final int code;
 

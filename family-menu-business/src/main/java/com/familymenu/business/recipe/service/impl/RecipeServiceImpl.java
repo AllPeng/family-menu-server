@@ -53,6 +53,21 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     @Override
+    public IPage<Recipe> pagePublishedRecipes(String keyword, long page, long size) {
+        long current = Math.max(page, 1L);
+        long pageSize = Math.min(Math.max(size, 1L), MAX_PAGE_SIZE);
+        LambdaQueryWrapper<Recipe> query = Wrappers.<Recipe>lambdaQuery()
+                .eq(Recipe::getStatus, Recipe.STATUS_PUBLISHED)
+                .and(StringUtils.hasText(keyword), wrapper -> wrapper
+                        .like(Recipe::getName, keyword)
+                        .or()
+                        .like(Recipe::getDescription, keyword))
+                .orderByAsc(Recipe::getSort)
+                .orderByDesc(Recipe::getUpdatedAt);
+        return recipeMapper.selectPage(new Page<>(current, pageSize), query);
+    }
+
+    @Override
     public RecipeDetail getDetail(Long id) {
         Recipe recipe = requireRecipe(id);
         List<RecipeStep> steps = recipeStepMapper.selectList(Wrappers.<RecipeStep>lambdaQuery()

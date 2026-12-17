@@ -9,6 +9,7 @@ import com.familymenu.business.user.service.UserService;
 import com.familymenu.common.api.Result;
 import com.familymenu.common.util.UserContext;
 import com.familymenu.web.dto.FamilyCreateRequest;
+import com.familymenu.web.dto.FamilyCurrentRequest;
 import com.familymenu.web.dto.FamilyJoinRequest;
 import com.familymenu.web.vo.AppFamilyVo;
 import com.familymenu.web.vo.FamilyMemberVo;
@@ -22,6 +23,7 @@ import java.util.stream.Collectors;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,7 +59,8 @@ public class AppFamilyController {
                         userFamily.getFamily(),
                         userFamily.getMembership().getRole(),
                         ownerMap,
-                        memberCounts))
+                        memberCounts,
+                        userFamily.isCurrent()))
                 .toList();
         return Result.success(records);
     }
@@ -66,7 +69,7 @@ public class AppFamilyController {
     @PostMapping
     public Result<AppFamilyVo> createFamily(@Valid @RequestBody FamilyCreateRequest request) {
         Family family = familyService.createFamily(request.getFamilyName(), UserContext.getUserId());
-        return Result.success(buildSingleVo(family, FamilyMember.ROLE_OWNER));
+        return Result.success(buildSingleVo(family, FamilyMember.ROLE_OWNER, true));
     }
 
     @Operation(summary = "通过邀请码加入家庭")
@@ -74,7 +77,15 @@ public class AppFamilyController {
     public Result<AppFamilyVo> joinFamily(@Valid @RequestBody FamilyJoinRequest request) {
         FamilyMember member = familyService.joinByInviteCode(UserContext.getUserId(), request.getInviteCode());
         Family family = familyService.getFamily(member.getFamilyId());
-        return Result.success(buildSingleVo(family, member.getRole()));
+        return Result.success(buildSingleVo(family, member.getRole(), true));
+    }
+
+    @Operation(summary = "切换当前家庭（仅家庭成员）")
+    @PutMapping("/current")
+    public Result<AppFamilyVo> switchCurrentFamily(@Valid @RequestBody FamilyCurrentRequest request) {
+        UserFamily userFamily = familyService.switchCurrentFamily(UserContext.getUserId(), request.getFamilyId());
+        return Result.success(buildSingleVo(
+                userFamily.getFamily(), userFamily.getMembership().getRole(), true));
     }
 
     @Operation(summary = "家庭详情（仅家庭成员）")
@@ -82,7 +93,8 @@ public class AppFamilyController {
     public Result<AppFamilyVo> getFamily(@PathVariable("id") Long id) {
         FamilyMember member = familyService.requireActiveMember(id, UserContext.getUserId());
         Family family = familyService.getFamily(id);
-        return Result.success(buildSingleVo(family, member.getRole()));
+        boolean current = id.equals(familyService.resolveCurrentFamilyId(UserContext.getUserId()));
+        return Result.success(buildSingleVo(family, member.getRole(), current));
     }
 
     @Operation(summary = "家庭成员列表（仅家庭成员）")
@@ -98,19 +110,20 @@ public class AppFamilyController {
         return Result.success(records);
     }
 
-    private AppFamilyVo buildSingleVo(Family family, String myRole) {
+    private AppFamilyVo buildSingleVo(Family family, String myRole, boolean current) {
         Map<Long, User> ownerMap = userService.mapByIds(List.of(family.getOwnerId()));
         Map<Long, Long> memberCounts = familyService.countActiveMembers(List.of(family.getId()));
-        return toVo(family, myRole, ownerMap, memberCounts);
+        return toVo(family, myRole, ownerMap, memberCounts, current);
     }
 
     private AppFamilyVo toVo(Family family, String myRole, Map<Long, User> ownerMap,
-                             Map<Long, Long> memberCounts) {
+                             Map<Long, Long> memberCounts, boolean current) {
         User owner = ownerMap.get(family.getOwnerId());
         return AppFamilyVo.from(
                 family,
                 owner == null ? null : owner.getNickname(),
                 memberCounts.getOrDefault(family.getId(), 0L),
-                myRole);
+                myRole,
+                current);
     }
 }

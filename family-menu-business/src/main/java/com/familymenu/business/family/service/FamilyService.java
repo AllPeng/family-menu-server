@@ -24,7 +24,8 @@ public interface FamilyService {
     IPage<Family> pageFamilies(String keyword, long page, long size);
 
     /**
-     * 创建家庭，创建者自动成为 OWNER 成员。
+     * 创建家庭，创建者自动成为 OWNER 成员，并将该家庭设为创建者的当前家庭。
+     * 每个用户只能拥有一个正常状态的家庭，但可以加入其他人创建的家庭。
      *
      * @param familyName 家庭名称
      * @param ownerId    创建者用户ID
@@ -69,6 +70,7 @@ public interface FamilyService {
 
     /**
      * 查询用户当前有效加入的家庭及成员角色，仅包含仍正常存在的家庭，按加入时间倒序。
+     * 返回结果中会标记当前家庭（用户设置的当前家庭失效时回退到第一个有效家庭）。
      *
      * @param userId 用户ID
      * @return 用户家庭列表
@@ -93,13 +95,30 @@ public interface FamilyService {
     FamilyMember requireActiveMember(Long familyId, Long userId);
 
     /**
-     * 通过邀请码加入家庭，当前用户成为普通成员。
+     * 通过邀请码加入家庭，当前用户成为普通成员，并将该家庭设为当前家庭。
      *
      * @param userId     用户ID
      * @param inviteCode 邀请码（忽略首尾空格与大小写）
      * @return 新创建的家庭成员关系
      */
     FamilyMember joinByInviteCode(Long userId, String inviteCode);
+
+    /**
+     * 切换用户当前家庭（仅该家庭有效成员可切换）。
+     *
+     * @param userId   用户ID
+     * @param familyId 要切换到的家庭ID
+     * @return 切换后的家庭与成员关系（current 为 true）
+     */
+    UserFamily switchCurrentFamily(Long userId, Long familyId);
+
+    /**
+     * 解析用户当前家庭ID：优先用户设置的当前家庭，失效时回退到第一个有效家庭，无家庭返回 null。
+     *
+     * @param userId 用户ID
+     * @return 当前家庭ID，可为空
+     */
+    Long resolveCurrentFamilyId(Long userId);
 
     /**
      * 统计多个家庭当前有效成员数量。

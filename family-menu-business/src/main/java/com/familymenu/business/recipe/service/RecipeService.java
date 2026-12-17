@@ -24,6 +24,16 @@ public interface RecipeService {
     IPage<Recipe> pageRecipes(String keyword, Integer status, long page, long size);
 
     /**
+     * 分页查询已发布菜谱，供小程序端浏览与点菜选择。
+     *
+     * @param keyword 搜索关键词，可为空
+     * @param page    页码，从 1 开始
+     * @param size    每页条数
+     * @return 已发布菜谱分页结果
+     */
+    IPage<Recipe> pagePublishedRecipes(String keyword, long page, long size);
+
+    /**
      * 查询菜谱详情（含步骤和食材）。
      *
      * @param id 菜谱ID

@@ -14,8 +14,14 @@ public class UserFamily {
 
     private final FamilyMember membership;
 
-    public UserFamily(Family family, FamilyMember membership) {
+    /**
+     * 是否为用户的当前家庭
+     */
+    private final boolean current;
+
+    public UserFamily(Family family, FamilyMember membership, boolean current) {
         this.family = family;
         this.membership = membership;
+        this.current = current;
     }
 }

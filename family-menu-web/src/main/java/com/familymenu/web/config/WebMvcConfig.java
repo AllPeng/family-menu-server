@@ -4,10 +4,13 @@ import com.familymenu.common.constant.ApiConstants;
 import com.familymenu.web.security.AdminAuthInterceptor;
 import com.familymenu.web.security.JwtAuthInterceptor;
 import com.familymenu.web.security.UserAuthInterceptor;
+import com.familymenu.web.storage.StorageProperties;
+import java.nio.file.Paths;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -30,11 +33,14 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final UserAuthInterceptor userAuthInterceptor;
 
+    private final StorageProperties storageProperties;
+
     public WebMvcConfig(JwtAuthInterceptor jwtAuthInterceptor, AdminAuthInterceptor adminAuthInterceptor,
-                        UserAuthInterceptor userAuthInterceptor) {
+                        UserAuthInterceptor userAuthInterceptor, StorageProperties storageProperties) {
         this.jwtAuthInterceptor = jwtAuthInterceptor;
         this.adminAuthInterceptor = adminAuthInterceptor;
         this.userAuthInterceptor = userAuthInterceptor;
+        this.storageProperties = storageProperties;
     }
 
     @Override
@@ -43,6 +49,20 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 ApiConstants.API_PREFIX,
                 controllerType -> controllerType.isAnnotationPresent(RestController.class)
                         && controllerType.getPackageName().startsWith(WEB_BASE_PACKAGE));
+    }
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 上传目录映射为静态资源，供头像等图片直接访问（不经过 /api/v1 鉴权）
+        String location = Paths.get(storageProperties.getUploadDir())
+                .toAbsolutePath()
+                .normalize()
+                .toUri()
+                .toString();
+        if (!location.endsWith("/")) {
+            location = location + "/";
+        }
+        registry.addResourceHandler("/uploads/**").addResourceLocations(location);
     }
 
     @Override

@@ -127,6 +127,46 @@ class MiniAppFamilyApiTest {
                 .andExpect(jsonPath("$.code").value(401));
     }
 
+    @Test
+    void sameUserShouldNotHaveDuplicateNamedFamily() throws Exception {
+        String tokenA = wxLogin("dup-a", "wx_dup_a_" + System.nanoTime(), "甲");
+        String tokenB = wxLogin("dup-b", "wx_dup_b_" + System.nanoTime(), "乙");
+
+        // A 创建家庭
+        MvcResult createResult = mockMvc.perform(post("/api/v1/app/families")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"familyName\":\"重名家庭\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn();
+        String inviteCode = readData(createResult).path("inviteCode").asText();
+
+        // A 再次创建家庭被拒绝：每个用户只能创建一个家庭
+        mockMvc.perform(post("/api/v1/app/families")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"familyName\":\"  重名家庭  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(2005));
+
+        // 不同用户可以创建同名家庭
+        mockMvc.perform(post("/api/v1/app/families")
+                        .header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"familyName\":\"重名家庭\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        // B 已有同名家庭，通过邀请码加入 A 的同名家庭被拒绝
+        mockMvc.perform(post("/api/v1/app/families/join")
+                        .header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"inviteCode\":\"" + inviteCode + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(2004));
+    }
+
     private String wxLogin(String code, String openid, String nickname) throws Exception {
         given(wechatMiniAppClient.code2Session(code)).willReturn(new WechatSession(openid, null));
         MvcResult result = mockMvc.perform(post("/api/v1/auth/wx-login")

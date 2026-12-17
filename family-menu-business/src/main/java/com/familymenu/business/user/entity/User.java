@@ -78,6 +78,11 @@ public class User {
     private String unionid;
 
     /**
+     * 当前家庭ID（小程序当前上下文，可为空）
+     */
+    private Long currentFamilyId;
+
+    /**
      * 状态：1正常，0禁用
      */
     private Integer status;

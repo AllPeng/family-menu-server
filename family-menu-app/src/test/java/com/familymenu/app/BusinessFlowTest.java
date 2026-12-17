@@ -70,10 +70,11 @@ class BusinessFlowTest {
         Family renamed = familyService.renameFamily(family.getId(), "新家庭名称_" + suffix, owner.getId());
         assertThat(renamed.getFamilyName()).isEqualTo("新家庭名称_" + suffix);
 
-        // 同一用户可以创建多个家庭
-        Family secondFamily = familyService.createFamily("第二个家庭_" + suffix, owner.getId());
-        assertThat(secondFamily.getId()).isNotNull();
-        assertThat(familyService.listMembers(secondFamily.getId())).hasSize(1);
+        // 同一用户只能创建一个家庭，但可以加入其他人的家庭
+        assertThatThrownBy(() -> familyService.createFamily("第二个家庭_" + suffix, owner.getId()))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code")
+                .isEqualTo(ErrorCode.FAMILY_CREATE_LIMIT.getCode());
 
         // 添加家庭成员：可跨家庭加入，同一家庭不可重复添加
         FamilyMember added = familyService.addMember(family.getId(), other.getId());
@@ -102,6 +103,11 @@ class BusinessFlowTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("code")
                 .isEqualTo(ErrorCode.FAMILY_NOT_FOUND.getCode());
+
+        // 家庭解散后不再占用创建额度，可以重新创建家庭
+        Family recreated = familyService.createFamily("重建家庭_" + suffix, owner.getId());
+        assertThat(recreated.getId()).isNotNull();
+        assertThat(recreated.getId()).isNotEqualTo(family.getId());
     }
 
     @Test

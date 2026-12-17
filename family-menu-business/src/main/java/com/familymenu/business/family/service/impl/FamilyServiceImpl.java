@@ -72,9 +72,17 @@ public class FamilyServiceImpl implements FamilyService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Family createFamily(String familyName, Long ownerId) {
+        Long ownedCount = familyMapper.selectCount(Wrappers.<Family>lambdaQuery()
+                .eq(Family::getOwnerId, ownerId)
+                .eq(Family::getStatus, Family.STATUS_NORMAL));
+        if (ownedCount > 0) {
+            throw new BusinessException(ErrorCode.FAMILY_CREATE_LIMIT);
+        }
+        String normalizedName = familyName.trim();
+        checkFamilyNameAvailable(ownerId, normalizedName, null, "你已创建或加入同名家庭，请换个名称");
         LocalDateTime now = LocalDateTime.now();
         Family family = new Family();
-        family.setFamilyName(familyName.trim());
+        family.setFamilyName(normalizedName);
         family.setOwnerId(ownerId);
         family.setInviteCode(generateInviteCode());
         family.setStatus(Family.STATUS_NORMAL);
@@ -87,6 +95,7 @@ public class FamilyServiceImpl implements FamilyService {
         member.setStatus(FamilyMember.STATUS_ACTIVE);
         member.setJoinedAt(now);
         familyMemberMapper.insert(member);
+        userService.updateCurrentFamilyId(ownerId, family.getId());
         return family;
     }
 
@@ -94,7 +103,12 @@ public class FamilyServiceImpl implements FamilyService {
     public Family renameFamily(Long familyId, String familyName, Long operatorId) {
         Family family = requireFamily(familyId);
         checkOwnerOrAdmin(family, operatorId);
-        family.setFamilyName(familyName.trim());
+        String normalizedName = familyName.trim();
+        for (FamilyMember member : listMembers(familyId)) {
+            checkFamilyNameAvailable(member.getUserId(), normalizedName, familyId,
+                    "该家庭名称与成员已有家庭重名，请换个名称");
+        }
+        family.setFamilyName(normalizedName);
         familyMapper.updateById(family);
         return family;
     }
@@ -129,11 +143,12 @@ public class FamilyServiceImpl implements FamilyService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FamilyMember addMember(Long familyId, Long userId) {
-        requireFamily(familyId);
+        Family family = requireFamily(familyId);
         User user = userService.getById(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.USER_NOT_FOUND);
         }
+        checkFamilyNameAvailable(userId, family.getFamilyName(), familyId, "你已加入同名家庭，无法再次加入");
         Long activeCount = familyMemberMapper.selectCount(
                 Wrappers.<FamilyMember>lambdaQuery()
                         .eq(FamilyMember::getFamilyId, familyId)
@@ -169,10 +184,45 @@ public class FamilyServiceImpl implements FamilyService {
         Map<Long, Family> familyMap = familyMapper.selectBatchIds(familyIds).stream()
                 .filter(family -> Integer.valueOf(Family.STATUS_NORMAL).equals(family.getStatus()))
                 .collect(Collectors.toMap(Family::getId, family -> family));
-        return memberships.stream()
+        List<UserFamily> userFamilies = memberships.stream()
                 .filter(membership -> familyMap.containsKey(membership.getFamilyId()))
-                .map(membership -> new UserFamily(familyMap.get(membership.getFamilyId()), membership))
+                .map(membership -> new UserFamily(familyMap.get(membership.getFamilyId()), membership, false))
                 .toList();
+        if (userFamilies.isEmpty()) {
+            return userFamilies;
+        }
+        User user = userService.getById(userId);
+        Long currentFamilyId = pickCurrentFamilyId(
+                user == null ? null : user.getCurrentFamilyId(), userFamilies);
+        return userFamilies.stream()
+                .map(userFamily -> userFamily.getFamily().getId().equals(currentFamilyId)
+                        ? new UserFamily(userFamily.getFamily(), userFamily.getMembership(), true)
+                        : userFamily)
+                .toList();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserFamily switchCurrentFamily(Long userId, Long familyId) {
+        FamilyMember member = requireActiveMember(familyId, userId);
+        Family family = getFamily(familyId);
+        userService.updateCurrentFamilyId(userId, familyId);
+        return new UserFamily(family, member, true);
+    }
+
+    @Override
+    public Long resolveCurrentFamilyId(Long userId) {
+        return listUserFamilies(userId).stream()
+                .filter(UserFamily::isCurrent)
+                .map(userFamily -> userFamily.getFamily().getId())
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Long pickCurrentFamilyId(Long preferredFamilyId, List<UserFamily> userFamilies) {
+        boolean preferredValid = preferredFamilyId != null && userFamilies.stream()
+                .anyMatch(userFamily -> userFamily.getFamily().getId().equals(preferredFamilyId));
+        return preferredValid ? preferredFamilyId : userFamilies.get(0).getFamily().getId();
     }
 
     @Override
@@ -204,7 +254,9 @@ public class FamilyServiceImpl implements FamilyService {
         if (family == null) {
             throw new BusinessException(ErrorCode.FAMILY_INVITE_CODE_INVALID);
         }
-        return addMember(family.getId(), userId);
+        FamilyMember member = addMember(family.getId(), userId);
+        userService.updateCurrentFamilyId(userId, family.getId());
+        return member;
     }
 
     @Override
@@ -227,6 +279,19 @@ public class FamilyServiceImpl implements FamilyService {
             }
         }
         return result;
+    }
+
+    /**
+     * 校验用户的有效家庭中不存在同名家庭（可排除指定家庭自身）。
+     */
+    private void checkFamilyNameAvailable(Long userId, String familyName, Long excludeFamilyId, String message) {
+        boolean duplicated = listUserFamilies(userId).stream()
+                .map(UserFamily::getFamily)
+                .anyMatch(family -> (excludeFamilyId == null || !excludeFamilyId.equals(family.getId()))
+                        && familyName.equals(family.getFamilyName()));
+        if (duplicated) {
+            throw new BusinessException(ErrorCode.FAMILY_NAME_DUPLICATE, message);
+        }
     }
 
     private Family requireFamily(Long familyId) {
