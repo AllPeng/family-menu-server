@@ -100,6 +100,8 @@
                 <version>3.14.1</version>
                 <configuration>
                     <release>21</release>
+                    <!-- 保留方法参数名，供 Spring MVC 的参数绑定与依赖注入使用 -->
+                    <parameters>true</parameters>
                 </configuration>
             </plugin>
         </plugins>

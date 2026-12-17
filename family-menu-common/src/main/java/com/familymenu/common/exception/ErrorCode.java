@@ -53,7 +53,77 @@ public enum ErrorCode {
     /**
      * 业务处理失败（业务错误码起点，具体业务错误码从 1000 起递增）
      */
-    BUSINESS_ERROR(1000, "业务处理失败");
+    BUSINESS_ERROR(1000, "业务处理失败"),
+
+    /**
+     * 用户名已存在
+     */
+    USER_ALREADY_EXISTS(1001, "用户名已存在"),
+
+    /**
+     * 用户名或密码错误
+     */
+    INVALID_CREDENTIALS(1002, "用户名或密码错误"),
+
+    /**
+     * 账号已被禁用
+     */
+    USER_DISABLED(1003, "账号已被禁用"),
+
+    /**
+     * 用户不存在
+     */
+    USER_NOT_FOUND(1004, "用户不存在"),
+
+    /**
+     * 登录凭证无效或已过期
+     */
+    TOKEN_INVALID(1005, "登录凭证无效或已过期"),
+
+    /**
+     * 仅管理员可访问后台管理
+     */
+    ADMIN_ONLY(1006, "仅管理员可访问后台管理"),
+
+    /**
+     * 微信登录失败
+     */
+    WECHAT_LOGIN_FAILED(1007, "微信登录失败"),
+
+    /**
+     * 微信小程序登录未配置
+     */
+    WECHAT_NOT_CONFIGURED(1008, "微信小程序登录未配置"),
+
+    /**
+     * 家庭不存在
+     */
+    FAMILY_NOT_FOUND(2001, "家庭不存在"),
+
+    /**
+     * 用户已是该家庭的活跃成员
+     */
+    FAMILY_MEMBER_ALREADY_EXISTS(2002, "该用户已是家庭成员"),
+
+    /**
+     * 家庭邀请码无效
+     */
+    FAMILY_INVITE_CODE_INVALID(2003, "邀请码无效"),
+
+    /**
+     * 菜品名称已存在
+     */
+    DISH_ALREADY_EXISTS(2101, "菜品名称已存在"),
+
+    /**
+     * 菜品不存在
+     */
+    DISH_NOT_FOUND(2102, "菜品不存在"),
+
+    /**
+     * 菜谱不存在
+     */
+    RECIPE_NOT_FOUND(2201, "菜谱不存在");
 
     private final int code;
 

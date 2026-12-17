@@ -1,8 +1,12 @@
 package com.familymenu.web.config;
 
 import com.familymenu.common.constant.ApiConstants;
+import com.familymenu.web.security.AdminAuthInterceptor;
+import com.familymenu.web.security.JwtAuthInterceptor;
+import com.familymenu.web.security.UserAuthInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -20,11 +24,48 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     private static final String WEB_BASE_PACKAGE = "com.familymenu.web.controller";
 
+    private final JwtAuthInterceptor jwtAuthInterceptor;
+
+    private final AdminAuthInterceptor adminAuthInterceptor;
+
+    private final UserAuthInterceptor userAuthInterceptor;
+
+    public WebMvcConfig(JwtAuthInterceptor jwtAuthInterceptor, AdminAuthInterceptor adminAuthInterceptor,
+                        UserAuthInterceptor userAuthInterceptor) {
+        this.jwtAuthInterceptor = jwtAuthInterceptor;
+        this.adminAuthInterceptor = adminAuthInterceptor;
+        this.userAuthInterceptor = userAuthInterceptor;
+    }
+
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
         configurer.addPathPrefix(
                 ApiConstants.API_PREFIX,
                 controllerType -> controllerType.isAnnotationPresent(RestController.class)
                         && controllerType.getPackageName().startsWith(WEB_BASE_PACKAGE));
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(jwtAuthInterceptor)
+                .addPathPatterns(ApiConstants.API_PREFIX + "/**")
+                .excludePathPatterns(
+                        ApiConstants.API_PREFIX + "/auth/login",
+                        ApiConstants.API_PREFIX + "/auth/wx-login",
+                        ApiConstants.API_PREFIX + "/health");
+        // 后台管理接口仅允许 ADMIN 角色访问；/auth/me 与 /app/** 供小程序普通用户使用，不作 ADMIN 限制
+        registry.addInterceptor(adminAuthInterceptor)
+                .addPathPatterns(ApiConstants.API_PREFIX + "/**")
+                .excludePathPatterns(
+                        ApiConstants.API_PREFIX + "/auth/login",
+                        ApiConstants.API_PREFIX + "/auth/wx-login",
+                        ApiConstants.API_PREFIX + "/auth/me",
+                        ApiConstants.API_PREFIX + "/app/**",
+                        ApiConstants.API_PREFIX + "/health");
+        // 小程序端接口与 /auth/me：仅要求登录且账号状态正常，不要求 ADMIN
+        registry.addInterceptor(userAuthInterceptor)
+                .addPathPatterns(
+                        ApiConstants.API_PREFIX + "/app/**",
+                        ApiConstants.API_PREFIX + "/auth/me");
     }
 }

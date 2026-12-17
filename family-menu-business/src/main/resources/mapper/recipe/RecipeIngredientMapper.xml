@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.familymenu.business.recipe.mapper.RecipeIngredientMapper">
+
+    <select id="selectIngredientSummaryPage"
+            resultType="com.familymenu.business.recipe.dto.IngredientSummary">
+        SELECT ri.ingredient_key AS ingredientKey,
+               MAX(ri.ingredient_name) AS ingredientName,
+               GROUP_CONCAT(DISTINCT ri.unit ORDER BY ri.unit SEPARATOR '/') AS units,
+               COUNT(DISTINCT ri.recipe_id) AS recipeCount,
+               MAX(ri.updated_at) AS updatedAt
+        FROM biz_recipe_ingredient ri
+        INNER JOIN biz_recipe r ON r.id = ri.recipe_id AND r.deleted = 0
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (ri.ingredient_name LIKE CONCAT('%', #{keyword}, '%')
+                OR ri.ingredient_key LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        GROUP BY ri.ingredient_key
+        ORDER BY MAX(ri.updated_at) DESC, ri.ingredient_key ASC
+    </select>
+
+</mapper>
